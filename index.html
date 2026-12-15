@@ -11,6 +11,7 @@
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="stylesheet" href="./styles.css">
+<script defer src="./import-pdf.js"></script>
 <script defer src="./script.js"></script>
 </head>
 <body>
@@ -24,7 +25,7 @@
 <h1>Tu carrera,<br><em>a tu ritmo.</em></h1>
 <p class="lead">Crea tu malla curricular, descubre qué ramos puedes tomar y sigue tu avance semestre a semestre.</p>
 <button class="primary" id="create">Crear mi malla <span aria-hidden="true">→</span></button>
-<button class="link" id="open">Importar archivo</button>
+<button class="link" id="open">Importar PDF o archivo</button>
 <button class="link" id="recover" hidden>Recuperar mi avance anterior</button></div>
 <svg class="art" viewBox="0 0 480 400" aria-hidden="true">
 <defs>
@@ -46,14 +47,15 @@
 <g transform="translate(102 277) rotate(-12)"><rect x="-45" y="-35" width="90" height="70" rx="19" fill="#ffda80"/><path d="M-19 0v12q20 13 38 0V0M-30-5 0-19 30-5 0 8zM28-4v15" stroke="#29253c" stroke-width="4" fill="#ffda80" stroke-linejoin="round"/></g>
 <use href="#star" x="71" y="110" fill="var(--accent)"/><use href="#star" x="418" y="256" fill="#f5b739"/><use href="#star" x="248" y="342" fill="var(--accent)"/>
 </svg></div>
-<div class="hint"><b>¿Ya tienes una planilla?</b> Copia todas las filas desde Excel o Google Sheets y pégalas de una sola vez.</div>
+<div class="hint"><b>¿Ya tienes tu malla?</b> Importa el PDF de tu universidad o pega todas las filas desde Excel o Google Sheets.</div>
 </section>
 <section id="builder" hidden>
 <button class="link" id="back">← Volver</button>
 <h2 id="buildTitle">Crea tu malla</h2>
 <div class="panel">
 <label>Nombre de la carrera<input id="career" maxlength="100" placeholder="Ej. Ingeniería en Informática" autocomplete="off"></label>
-<div class="tabs"><button id="bulk">Pegar tabla</button><button id="manual">Por ramo</button><button id="file">Abrir archivo</button></div>
+<div class="tabs"><button id="bulk">Pegar tabla</button><button id="manual">Por ramo</button><button id="file">PDF o archivo</button></div>
+<aside id="pdfReport" hidden aria-live="polite"></aside>
 <div id="pasteBox">
 <p>Copia estas columnas en orden. Separa varios requisitos con <b>|</b> y deja en blanco los que no tenga. Puedes incluir los encabezados.</p>
 <label>Semestre · Código · Ramo · Créditos · Prerrequisitos
@@ -68,7 +70,7 @@
 <label>Prerrequisitos<input id="req" placeholder="MAT101 | MAT102"></label>
 <button class="wide" id="add">+ Añadir ramo</button></form>
 </div>
-<p class="muted">Admite archivos CSV, TXT, TSV y JSON de Mi Malla. Tus datos se guardan en este dispositivo.</p>
+<p class="muted">Admite PDF con texto, CSV, TXT, TSV y JSON de Mi Malla. Tus datos se guardan en este dispositivo.</p>
 <p id="errors" role="alert"></p><div id="preview"></div>
 <button class="primary" id="save">Guardar malla →</button></div>
 </section>
@@ -80,7 +82,8 @@
 <div class="inline"><button class="link" id="restart">Reiniciar avance</button><button class="link" id="replace">Cambiar de malla</button></div>
 </section>
 </main>
-<input hidden type="file" id="picker" accept=".csv,.tsv,.txt,.json">
+<input hidden type="file" id="picker" accept=".pdf,application/pdf,.csv,.tsv,.txt,.json">
+<dialog id="reading"><h3>Leyendo tu PDF</h3><p id="pdfStatus" role="status"></p><p>El archivo se procesa en tu dispositivo.</p></dialog>
 <dialog id="colors"><h3>Personaliza tu malla</h3><p>Elige un color para los botones, el avance y los ramos aprobados.</p><div id="swatches"></div>
 <label class="inline">Otro color<input type="color" id="custom"></label>
 <button class="primary" data-close>Listo</button></dialog>

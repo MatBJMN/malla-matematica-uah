@@ -1,6 +1,6 @@
 const prefix = 'malla-' + self.registration.scope + '-';
-const cacheName = prefix + 'v2';
-const files = ['./', './index.html', './styles.css', './script.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const cacheName = prefix + 'v3';
+const files = ['./', './index.html', './styles.css', './script.js', './import-pdf.js', './pdf.min.js', './pdf.worker.min.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(url => new Request(url,{cache:'reload'})))));
 });

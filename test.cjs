@@ -27,3 +27,31 @@ test('recursos para instalación',()=>{
     for(const file of files)assert.ok(fs.existsSync(base+file));
     assert.equal(require(require('node:path').resolve(base+'manifest.json')).start_url,'./');
 });
+
+const pdf=require(require('node:path').resolve(base+'import-pdf.js'));
+test('PDF genérico con requisitos por código y nombre',()=>{
+    const items=[];
+    [['Semestre','Código','Asignatura','Créditos','Prerrequisitos'],
+        ['1','ABC101','Introducción a la Ingeniería de Software','5',''],
+        ['1','MAT102','Álgebra I','4',''],
+        ['2','ABC201','Proyecto','6','ABC101; Álgebra I']].forEach((row,i)=>row.forEach((t,j)=>{
+            if(t)items.push({t,x:[20,100,180,420,500][j],y:20+i*20,w:t.length*5,h:10});
+        }));
+    const data=pdf.extract([{w:750,h:500,items}]);
+    assert.equal(data.links,2);assert.equal(data.rows[2][4],'ABC101|MAT102');
+    assert.equal(validate(data.rows).length,3);
+});
+test('PDF con filas en dos columnas semestrales',()=>{
+    const items=['1º Sem','2º Sem','Álgebra','Cálculo','4','6'].map((t,i)=>({t,x:50+i%2*200,y:20+Math.floor(i/2)*25,w:35,h:10}));
+    const data=pdf.extract([{w:400,h:500,items}]);
+    assert.equal(data.rows.length,2);assert.equal(data.rows[1][0],2);
+    assert.equal(validate(data.rows)[1].credits,6);
+});
+test('PDF con referencias desconocidas y créditos ausentes',()=>{
+    const data=pdf.resolve([{sem:1,name:'Álgebra',credits:'?',req:'Desconocido'}],'Carrera');
+    assert.equal(data.issues.length,1);assert.equal(data.links,0);
+    const rows=toRows(validate(parseTable(tabulate(data.rows))));
+    assert.equal(rows[0][3],'?');
+    assert.equal(validate(pdf.duoc().rows).length,36);
+    assert.throws(()=>pdf.extract([{w:500,h:500,items:[]}]));
+});

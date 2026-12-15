@@ -23,3 +23,11 @@ En **Compartir**, descarga la malla sin avance para tu curso o el respaldo con a
 ## Pruebas
 
 Desde la raíz de este repositorio ejecuta `node --test test.cjs` con Node.js 24.
+
+## Importar un PDF
+
+Elige **Importar PDF o archivo** y abre una malla con texto seleccionable. Prefiere la ficha técnica si incluye semestre, código, nombre, créditos y prerrequisitos. Se intenta leer tablas y mallas organizadas por columnas. Los códigos RAM se generan cuando falta una sigla. Revisa los datos y corrige las filas antes de guardar. El signo de interrogación representa créditos pendientes.
+
+Los requisitos que no se pueden vincular no bloquean los ramos automáticamente. La lectura no interpreta todas las flechas, alternativas, porcentajes mínimos o reglas especiales. Las imágenes y escaneos requieren OCR previo, salvo la plantilla de Ingeniería en Infraestructura Tecnológica Duoc UC 2026 identificada por su archivo exacto. Para los dos PDF UAH de Pedagogía en Matemática 2026 se usan créditos SCT. El PDF gráfico original admite incorporar la tabla de requisitos de ese plan.
+
+El navegador procesa el documento localmente con PDF.js 5.6.205 de Mozilla (licencia Apache 2.0 en LICENSE-pdfjs.txt). Para probarlo localmente usa un servidor HTTP o GitHub Pages.

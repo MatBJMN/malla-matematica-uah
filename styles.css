@@ -89,3 +89,15 @@ h1{font-size:clamp(45px,12.5vw,64px)}
 .column{flex-basis:min(76vw,260px)}
 #stats{padding:16px}
 }
+
+#pdfReport{background:var(--soft);border-radius:14px;padding:18px;margin:16px 0;overflow-wrap:anywhere;font-size:15px}
+#pdfReport p{margin:6px 0}
+#pdfReport details{background:#fff9;border-radius:10px;padding:10px;margin:12px 0}
+#pdfReport summary{cursor:pointer;font-weight:650}
+#pdfReport label{display:flex;align-items:center;gap:10px;margin-top:12px}
+#pdfReport input{width:20px;height:20px;flex:none;margin:0}
+#pdfReport button{margin-top:10px}
+#preview td button{white-space:nowrap}
+#preview td input{min-width:84px;width:105px}
+#preview td:nth-child(3) input{width:220px}
+#preview td:nth-child(5) input{width:150px}

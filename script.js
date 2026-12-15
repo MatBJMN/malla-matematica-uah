@@ -39,13 +39,13 @@ function validate(rows){
     if(!rows.length)throw Error('Añade al menos un ramo.');
     const lookup=new Map();
     const courses=rows.map(([s,c,n,k,p=''],i)=>{
-        const id=canonical(c),name=String(n??'').trim(),sem=Number(s),credits=Number(String(k).replace(',','.'));
+        const id=canonical(c),name=String(n??'').trim(),sem=Number(s),credits=k==='?'?null:Number(String(k).replace(',','.'));
         const fail=msg=>{throw Error('Ramo '+(i+1)+' · '+msg)};
         if(!Number.isSafeInteger(sem)||sem<1)fail('El semestre debe ser un número entero positivo.');
         if(!id||/[|,;\t\n]/.test(id)||id==='-')fail('Escribe un código sin separadores.');
         if(lookup.has(id))fail('Código duplicado: '+id);
         if(!name)fail('Falta el nombre de '+id+'.');
-        if(!String(k??'').trim()||!Number.isFinite(credits)||credits<0)fail('Revisa los créditos de '+id+'.');
+        if(!String(k??'').trim()||(credits!==null&&!Number.isFinite(credits))||credits<0)fail('Revisa los créditos de '+id+'.');
         const req=[...new Set(String(p).split(/[|,;]/).map(canonical).filter(x=>x&&x!=='-'))];
         const item={sem,id,name,credits,req};
         lookup.set(id,item);
@@ -57,7 +57,7 @@ function validate(rows){
     }
     return courses.sort((a,b)=>a.sem-b.sem);
 }
-const toRows=courses=>courses.map(r=>[r.sem,r.id,r.name,r.credits,r.req.join('|')]);
+const toRows=courses=>courses.map(r=>[r.sem,r.id,r.name,r.credits??'?',r.req.join('|')]);
 const tabulate=rows=>rows.map(row=>row.map(v=>/["\n\t]/.test(v)?'"'+String(v).replaceAll('"','""')+'"':v).join('\t')).join('\n');
 const unlocked=(r,done)=>r.req.every(c=>done.includes(c));
 function consistent(courses,ids){
@@ -120,10 +120,11 @@ function start(){
             if(!previewRows.length)return;
             const courses=validate(previewRows);
             const count=new Set(courses.map(r=>r.sem)).size;
-            $('preview').innerHTML='<b>Vista previa · '+courses.length+' ramos · '+count+' semestre(s)</b><div class="table"><table><thead><tr>'+HEADER.map(v=>'<th>'+v+'</th>').join('')+'<th></th></tr></thead><tbody>'+previewRows.map((row,i)=>'<tr>'+Array.from({length:5},(_,j)=>'<td>'+h(row[j]??'')+'</td>').join('')+'<td><button class="link" data-remove="'+i+'">Quitar</button></td></tr>').join('')+'</tbody></table></div>';
+            $('preview').innerHTML='<b>Vista previa · '+courses.length+' ramos · '+count+' semestre(s)</b><div class="table"><table><thead><tr>'+HEADER.map(v=>'<th>'+v+'</th>').join('')+'<th></th></tr></thead><tbody>'+previewRows.map((row,i)=>'<tr>'+Array.from({length:5},(_,j)=>'<td>'+h(row[j]??'')+'</td>').join('')+'<td><button class="link" data-edit="'+i+'">Editar</button> <button class="link" data-remove="'+i+'">Quitar</button></td></tr>').join('')+'</tbody></table></div>';
         }catch(e){$('errors').textContent=e.message}
     }
     function build(edit=false){
+        $('pdfReport').hidden=true;$('pdfReport').replaceChildren();
         editing=edit;
         $('buildTitle').textContent=edit?'Edita tu malla':'Crea tu malla';
         $('career').value=edit?plan.title:'';
@@ -145,7 +146,7 @@ function start(){
     };
     $('example').onclick=()=>{
         if(!$('rows').value.trim()||confirm('¿Reemplazar el borrador por tres ramos de ejemplo?')){
-            $('rows').value=SAMPLE;draftDone=[];preview();
+            $('pdfReport').hidden=true;$('rows').value=SAMPLE;draftDone=[];preview();
         }
     };
     $('single').onsubmit=e=>{
@@ -158,6 +159,26 @@ function start(){
         }catch(e){$('errors').textContent=e.message}
     };
     $('preview').onclick=e=>{
+        const index=e.target.dataset.edit;
+        if(index!==undefined){
+            const tr=e.target.closest('tr');
+            const row=previewRows[+index];
+            if(tr.querySelector('input')){
+                const next=previewRows.slice();
+                next[+index]=[...tr.querySelectorAll('input')].map(el=>el.value);
+                try{
+                    validate(next);$('rows').value=tabulate(next);preview();
+                }catch(error){alert(error.message)}
+            }else{
+                if($('preview').querySelector('input'))return alert('Aplica primero la fila que estás editando.');
+                for(let j=0;j<5;j++){
+                    const input=document.createElement('input');input.value=row[j]??'';
+                    input.setAttribute('aria-label',HEADER[j]);tr.cells[j].replaceChildren(input);
+                }
+                e.target.textContent='Aplicar';tr.cells[0].firstChild.focus();
+            }
+            return;
+        }
         const i=e.target.dataset.remove;
         if(i===undefined)return;
         const next=previewRows.filter((_,j)=>j!==+i);
@@ -165,6 +186,10 @@ function start(){
         catch(e){alert(e.message+' Edita los requisitos en la tabla antes de quitarlo.')}
     };
     $('save').onclick=()=>{
+        if($('preview').querySelector('input'))return alert('Pulsa Aplicar para guardar la fila que editaste.');
+        if(!$('pdfReport').hidden&&!$('pdfReport').querySelector('input')?.checked){
+            $('pdfReport').scrollIntoView({block:'center'});return alert('Revisa los datos detectados y confirma la casilla antes de guardar.');
+        }
         const title=$('career').value.trim();
         if(!title){$('career').focus();$('errors').textContent='Escribe el nombre de tu carrera.';return}
         if(!$('manualBox').hidden&&($('code').value||$('course').value))return alert('Pulsa Añadir ramo para incluir el ramo pendiente.');
@@ -183,17 +208,55 @@ function start(){
         setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     }
     $('template').onclick=()=>download('plantilla-malla.csv','\uFEFF'+HEADER.join(';')+'\r\n'+SAMPLE.replaceAll('\n','\r\n'),'text/csv;charset=utf-8');
+    function presentPDF(result){
+        const report=$('pdfReport');
+        report.hidden=false;
+        $('rows').value=tabulate(result.rows);preview();
+        report.innerHTML='<strong>Lectura del PDF · '+result.rows.length+' ramos · '+result.links+' vínculos de requisito</strong>'+
+            result.notes.map(n=>'<p>'+h(n)+'</p>').join('')+
+            (result.issues.length?'<details open><summary>Revisa antes de guardar ('+result.issues.length+')</summary><p>Estas referencias quedaron fuera. Corrígelas en la tabla si corresponde.</p>'+result.issues.map(x=>'<p>'+h(x)+'</p>').join('')+'</details>':'')+
+            '<p>Puedes corregir cada fila con Editar en la vista previa. Usa los códigos de los ramos para los requisitos.</p>'+
+            '<label><input type="checkbox">Revisé los datos y los requisitos pendientes.</label>';
+        if(result.canComplete){
+            const b=document.createElement('button');b.textContent='Completar con ficha UAH 2026';
+            b.onclick=()=>{
+                if($('rows').value!==tabulate(result.rows)&&!confirm('¿Volver a los datos del PDF y añadir los requisitos de la ficha?'))return;
+                presentPDF(MallaPDF.supplement(result));
+            };
+            report.append(b);
+        }
+        report.scrollIntoView({block:'center'});
+    }
     $('open').onclick=$('file').onclick=()=>$('picker').click();
     $('picker').onchange=async e=>{
         const file=e.target.files[0];if(!file)return;
         e.target.value='';
         try{
+            if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){
+                if(!$('builder').hidden&&$('rows').value.trim()&&!confirm('¿Reemplazar el borrador por los datos del PDF?'))return;
+                const status=msg=>$('pdfStatus').textContent=msg;
+                $('reading').oncancel=ev=>ev.preventDefault();
+                $('reading').showModal();status('Buscando ramos y requisitos…');
+                try{
+                    const result=await MallaPDF.read(file,status);
+                    if($('builder').hidden)build();
+                    $('single').reset();draftDone=[];mode(true);
+                    $('career').value=result.title||$('career').value;
+                    presentPDF(result);
+                }catch(error){
+                    const msg=error.name==='PasswordException'?'El documento está protegido. Usa una copia sin contraseña.':
+                        error instanceof TypeError?'No se pudo iniciar el lector. Abre la página publicada con conexión y vuelve a intentarlo.':error.message;
+                    alert('No se pudo importar el PDF. '+msg);
+                }finally{$('reading').close()}
+                return;
+            }
             const text=(await file.text()).replace(/^\uFEFF/,'');
             const json=/\.json$/i.test(file.name)?decode(JSON.parse(text)):null;
             const rows=json?tabulate(json.rows):text;
             if(!$('builder').hidden&&$('rows').value.trim()&&!confirm('¿Reemplazar la tabla del borrador con este archivo?'))return;
             if($('builder').hidden)build();
             $('single').reset();
+            $('pdfReport').hidden=true;
             if(json)$('career').value=json.title;
             draftDone=json?json.done:[];
             $('rows').value=rows;mode(true);preview();
@@ -210,9 +273,10 @@ function start(){
         const lookup=new Map(courses.map(r=>[r.id,r.name]));
         const completed=courses.filter(r=>done.includes(r.id));
         const sum=arr=>Number(arr.reduce((a,r)=>a+r.credits,0).toFixed(3));
+        const pending=courses.filter(r=>r.credits===null).length;
         const pct=Math.round(100*done.length/courses.length);
         $('name').textContent=plan.title;
-        $('stats').innerHTML='<div class="inline" aria-live="polite"><strong>'+pct+'% aprobado</strong><span>'+done.length+' de '+courses.length+' ramos</span><span>'+sum(completed)+' de '+sum(courses)+' créditos</span></div><div class="track"><div style="width:'+pct+'%"></div></div>';
+        $('stats').innerHTML='<div class="inline" aria-live="polite"><strong>'+pct+'% aprobado</strong><span>'+done.length+' de '+courses.length+' ramos</span><span>'+sum(completed)+' de '+sum(courses)+' créditos'+(pending?' conocidos · '+pending+' ramos sin créditos informados':'')+'</span></div><div class="track"><div style="width:'+pct+'%"></div></div>';
         const grid=$('grid'),scroll=grid.scrollLeft;
         grid.replaceChildren();
         for(const sem of new Set(courses.map(r=>r.sem))){
@@ -223,7 +287,7 @@ function start(){
                 const b=document.createElement('button'),ok=done.includes(r.id);
                 b.className='course'+(ok?' done':'');b.disabled=!unlocked(r,done);
                 b.setAttribute('aria-pressed',ok);
-                b.innerHTML='<small>'+h(r.id)+' · '+r.credits+' créditos</small><span>'+h(r.name)+'</span><b>'+(ok?'✓ Aprobado':b.disabled?'Bloqueado':'Disponible')+'</b>';
+                b.innerHTML='<small>'+h(r.id)+' · '+(r.credits===null?'Créditos pendientes':r.credits+' créditos')+'</small><span>'+h(r.name)+'</span><b>'+(ok?'✓ Aprobado':b.disabled?'Bloqueado':'Disponible')+'</b>';
                 if(r.req.length){
                     const needs=r.req.filter(id=>!done.includes(id));
                     b.innerHTML+='<small>'+(needs.length?'Falta: ':'Requiere: ')+h((needs.length?needs:r.req).map(id=>lookup.get(id)).join(', '))+'</small>';
