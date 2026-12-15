@@ -213,48 +213,27 @@ function start(){
         setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     }
     $('template').onclick=()=>download('plantilla-malla.csv','\uFEFF'+HEADER.join(';')+'\r\n'+SAMPLE.replaceAll('\n','\r\n'),'text/csv;charset=utf-8');
-    function openVivo(){
-        $('vivoError').textContent='';
-        $('vivoDialog').showModal();
-    }
-    $('fromVivo').onclick=$('updateVivo').onclick=openVivo;
-    $('vivoDialog').onclose=()=>{$('vivoText').value=''};
-    function reviewVivo(preset){
-        try{
-            const result=VivoDuoc.parse($('vivoText').value,preset);
-            const courses=validate(result.rows);
-            const done=consistent(courses,result.done);
-            if(done.length!==result.done.length){
-                const excluded=courses.filter(c=>result.done.includes(c.id)&&!done.includes(c.id));
-                result.notes.push('Revisa los requisitos de estos ramos antes de marcarlos como aprobados: '+excluded.map(c=>c.name).join(', ')+'.');
-            }
-            $('vivoDialog').close();build();
-            $('career').value=result.title;
-            draftDone=result.done;draftMarks=result.marks;
-            $('rows').value=tabulate(result.rows);preview();
-            const report=$('pdfReport');report.hidden=false;
-            const count=s=>Object.values(draftMarks).filter(x=>x===s).length;
-            report.innerHTML='<strong>Vivo Duoc · '+courses.length+' ramos · '+done.length+' aprobados · '+count('INSCRITA')+' inscritos · '+count('REPROBADA')+' reprobados</strong>'+
-                result.notes.map(n=>'<p>'+h(n)+'</p>').join('')+
-                (plan?'<p>Al guardar se reemplazará la malla anterior, incluidos tus cambios manuales. Puedes volver y descargar un respaldo antes.</p>':'')+
-                '<label><input type="checkbox">Revisé el plan, los estados y los requisitos.</label>';
-        }catch(e){$('vivoError').textContent=e.message}
-    }
-    $('readVivo').onclick=()=>reviewVivo(false);
-    $('preset').onclick=()=>reviewVivo(true);
     function presentPDF(result){
         const report=$('pdfReport');
         report.hidden=false;
         $('rows').value=tabulate(result.rows);preview();
-        report.innerHTML='<strong>Lectura del PDF · '+result.rows.length+' ramos · '+result.links+' vínculos de requisito</strong>'+
+        report.innerHTML='<strong>Lectura del archivo · '+result.rows.length+' ramos · '+result.links+' vínculos de requisito</strong>'+
             result.notes.map(n=>'<p>'+h(n)+'</p>').join('')+
             (result.issues.length?'<details open><summary>Revisa antes de guardar ('+result.issues.length+')</summary><p>Estas referencias quedaron fuera. Corrígelas en la tabla si corresponde.</p>'+result.issues.map(x=>'<p>'+h(x)+'</p>').join('')+'</details>':'')+
             '<p>Puedes corregir cada fila con Editar en la vista previa. Usa los códigos de los ramos para los requisitos.</p>'+
             '<label><input type="checkbox">Revisé los datos y los requisitos pendientes.</label>';
+        if(result.raw){
+            const details=document.createElement('details');
+            details.open=!result.rows.length;
+            const summary=document.createElement('summary');summary.textContent='Ver texto reconocido';
+            const area=document.createElement('textarea');area.readOnly=true;area.rows=7;area.value=result.raw;
+            area.setAttribute('aria-label','Texto reconocido');
+            details.append(summary,area);report.append(details);
+        }
         if(result.canComplete){
             const b=document.createElement('button');b.textContent='Completar con ficha UAH 2026';
             b.onclick=()=>{
-                if($('rows').value!==tabulate(result.rows)&&!confirm('¿Volver a los datos del PDF y añadir los requisitos de la ficha?'))return;
+                if($('rows').value!==tabulate(result.rows)&&!confirm('¿Volver a los datos del archivo y añadir los requisitos de la ficha?'))return;
                 presentPDF(MallaPDF.supplement(result));
             };
             report.append(b);
@@ -263,29 +242,34 @@ function start(){
     }
     $('open').onclick=$('file').onclick=()=>$('picker').click();
     $('picker').onchange=async e=>{
+        const controller=new AbortController();
         const file=e.target.files[0];if(!file)return;
         e.target.value='';
         try{
-            if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){
+            if(/\.(pdf|jpg|jpeg|png|webp|heic|heif)$/i.test(file.name)||file.type==='application/pdf'||file.type.startsWith('image/')||(await file.slice(0,8).text()).includes('%PDF-')){
                 if(!$('builder').hidden&&$('rows').value.trim()&&!confirm('¿Reemplazar el borrador por los datos del PDF?'))return;
                 const status=msg=>$('pdfStatus').textContent=msg;
-                $('reading').oncancel=ev=>ev.preventDefault();
+                $('cancelRead').onclick=()=>{controller.abort();$('reading').close()};
+                $('reading').oncancel=()=>controller.abort();
                 $('reading').showModal();status('Buscando ramos y requisitos…');
                 try{
-                    const result=await MallaPDF.read(file,status);
+                    const result=await MallaPDF.read(file,status,controller.signal);
+                    if(controller.signal.aborted)return;
                     if($('builder').hidden)build();
                     $('single').reset();draftDone=[];draftMarks={};mode(true);
                     $('career').value=result.title||$('career').value;
                     presentPDF(result);
                 }catch(error){
+                    if(controller.signal.aborted)return;
                     const msg=error.name==='PasswordException'?'El documento está protegido. Usa una copia sin contraseña.':
                         error instanceof TypeError?'No se pudo iniciar el lector. Abre la página publicada con conexión y vuelve a intentarlo.':error.message;
-                    alert('No se pudo importar el PDF. '+msg);
-                }finally{$('reading').close()}
+                    alert('No se pudo leer la malla. '+(msg||'Intenta con una captura del documento.'));
+                }finally{if(!controller.signal.aborted)$('reading').close()}
                 return;
             }
             const text=(await file.text()).replace(/^\uFEFF/,'');
             const json=/\.json$/i.test(file.name)?decode(JSON.parse(text)):null;
+            if(!json&&!/\.(csv|tsv|txt)$/i.test(file.name)&&!file.type.startsWith('text/'))return alert('Tipo de archivo no compatible. Elige PDF, imagen, CSV, TSV, TXT o un respaldo JSON.');
             const rows=json?tabulate(json.rows):text;
             if(!$('builder').hidden&&$('rows').value.trim()&&!confirm('¿Reemplazar la tabla del borrador con este archivo?'))return;
             if($('builder').hidden)build();
@@ -323,7 +307,7 @@ function start(){
                 b.setAttribute('aria-pressed',ok);
                 b.innerHTML='<small>'+h(r.id)+' · '+(r.credits===null?'Créditos pendientes':r.credits+' créditos')+'</small><span>'+h(r.name)+'</span><b>'+(ok?'✓ Aprobado':b.disabled?'Bloqueado':'Disponible')+'</b>';
                 const status=plan.marks?.[r.id];
-                if(!ok&&status)b.innerHTML+='<small class="vivoState">Vivo · '+h(status)+'</small>';
+                if(!ok&&status)b.innerHTML+='<small class="priorState">'+h(status)+'</small>';
                 if(r.req.length){
                     const needs=r.req.filter(id=>!done.includes(id));
                     b.innerHTML+='<small>'+(needs.length?'Falta: ':'Requiere: ')+h((needs.length?needs:r.req).map(id=>lookup.get(id)).join(', '))+'</small>';

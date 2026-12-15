@@ -56,23 +56,30 @@ test('PDF con referencias desconocidas y créditos ausentes',()=>{
     assert.throws(()=>pdf.extract([{w:500,h:500,items:[]}]));
 });
 
-const vivo=require(require('node:path').resolve(base+'vivo.js'));
-test('Vivo Duoc: plantilla, requisitos y créditos',()=>{
-    const r=validate(vivo.template().rows);
-    assert.equal(r.length,33);
-    assert.equal(r.reduce((a,b)=>a+b.credits,0),324);
-    assert.equal(r.filter(c=>c.req.length).length,17);
-    assert.equal(r.find(c=>c.id==='PPY4685').req.length,31);
+const ocr=require(require('node:path').resolve(base+'ocr.js'));
+test('OCR: unir palabras por celda y reconocer créditos y requisitos',()=>{
+    const lines=[];
+    [['Semestre','Código','Asignatura','Créditos','Prerrequisitos'],['1','MAT101','Álgebra Lineal','5',''],['2','MAT201','Cálculo','6','MAT101']].forEach((row,i)=>row.forEach((text,j)=>{
+        let x=[25,155,300,525,635][j];
+        for(const word of text.split(' ')){
+            lines.push([5,1,1,1,1,1,x,i*50+50,word.length*7,14,95,word].join('\t'));
+            x+=word.length*7+5;
+        }
+    }));
+    const items=ocr.cells(ocr.words(lines.join('\n'),800));
+    const result=pdf.extract([{items,w:800,h:500}]);
+    assert.equal(result.rows[0][2],'Álgebra Lineal');
+    assert.equal(result.rows[0][3],'5');
+    assert.equal(result.rows[1][4],'MAT101');
 });
-test('Vivo: importar estados sin guardar datos de perfil',()=>{
-    const a=vivo.parse(['Usuario personal','I° PERIODO','APROBADA','FUNDAMENTOS CLOUD I','Asignatura requisito de:','REPROBADA','NIVELACIÓN MATEMÁTICA','II° PERIODO','INSCRITA','FUNDAMENTOS CLOUD II','INSCRITA POR SEGUNDA VEZ','Código plan de estudio: 1446815','Versión del plan de estudio: 15'].join('\n'));
-    assert.deepEqual(a.done,['INY1102']);
-    assert.equal(a.marks.INY1103,'INSCRITA');
-    assert.equal(a.marks.MAT1111,'REPROBADA');
-    assert.ok(!JSON.stringify(a).includes('Usuario personal'));
+test('OCR: limitar el tamaño de imagen en móviles',()=>{
+    for(const [w,h] of [[9000,9500],[1080,1920],[3100,1800]]){
+        const d=ocr.fit(w,h);
+        assert.ok(d.width*d.height<5210000&&d.width<=2850&&d.height<=2850);
+    }
 });
-test('Vivo: no aplicar requisitos de otro plan ni inventar créditos',()=>{
-    const a=vivo.parse('I° PERIODO\nÁlgebra\n7 créditos\nII° PERIODO\nCálculo\n8 créditos\nRevisar requisito\nCódigo plan de estudio: 1446815\nVersión del plan de estudio: 16');
-    assert.equal(a.rows.length,2);assert.equal(a.rows[0][3],7);assert.equal(a.rows[1][4],'');
-    assert.throws(()=>vivo.parse('Sin detalle de asignaturas'));
+test('Compatibilidad del respaldo sin integración externa',()=>{
+    const data={title:'Plan',version:2,rows:toRows(courses),done:['MAT101'],marks:{MAT102:'INSCRITA'}};
+    assert.deepEqual(decode(data).marks,data.marks);
+    assert.deepEqual(decode(data).done,data.done);
 });

@@ -192,30 +192,59 @@ function duoc(){
     return resolve(groups.flatMap((group,i)=>group.map(s=>({sem:i+1,id:s.split(' ')[0],name:s.slice(s.indexOf(' ')+1),credits:'?'}))),
         'Ingeniería en Infraestructura Tecnológica',['Plantilla revisada de Duoc UC 2026. El PDF no contiene créditos ni requisitos. Los optativos OPT1–3 se ubicaron al inicio de su intervalo. Ajusta su semestre y cantidad según tu plan.']);
 }
-async function read(file,progress){
+async function read(file,progress,signal,force=false){
+    const check=()=>{if(signal?.aborted)throw new DOMException('Cancelado','AbortError')};
+    const pages=[];
+    async function recognize(source,numbers){
+        const recognized=await MallaOCR.scan(source,numbers,progress,signal);
+        check();
+        for(const page of recognized)if(page.items.length||!pages[page.n-1])pages[page.n-1]=page;
+        const raw=pages.map(p=>p.text||groupLines(p.items).map(join).join('\n')).join('\n\n').trim();
+        if(!raw)throw Error('No se distinguió texto. Prueba con una foto nítida de la tabla o el PDF original.');
+        const notes=['Lectura automática de imagen. Comprueba especialmente códigos, semestres, créditos y requisitos antes de guardar.'];
+        const id=norm(raw);
+        if(id.includes('INFRAESTRUCTURATECNOLOGICA')&&['INY1102','INY1103','INY1104','AUY1104','PPY4685','BIY1101','CIY1103','GEY1101','TAY1101'].filter(c=>id.includes(c)).length>=5){
+            const matched=duoc();
+            matched.notes.unshift('Se detectó una posible coincidencia con la plantilla Duoc UC 2026. Verifica que sea tu versión del plan.');
+            return {...matched,raw};
+        }
+        try{
+            const result=extract(pages);
+            result.notes.unshift(...notes);
+            return {...result,raw};
+        }catch{
+            return {rows:[],title:degree(pages),links:0,issues:[],notes:['Se leyó el texto, pero no se pudo separar con seguridad en ramos. Revisa el texto reconocido y completa la tabla o usa «Por ramo».'],raw};
+        }
+    }
+    if(file.type.startsWith('image/')||/\.(png|jpe?g|webp|heic|heif)$/i.test(file.name))return recognize(file,[1]);
     const data=new Uint8Array(await file.arrayBuffer());
     let hashCheck;
     if(globalThis.crypto?.subtle){
-        const hash=hashCheck=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
-        if(hash==='785783f6ba8fbb9981414c8e03ad750cd066b0cebc1d0aef3253ab2fd7b8676f')return duoc();
+        hashCheck=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
+        if(!force&&hashCheck==='785783f6ba8fbb9981414c8e03ad750cd066b0cebc1d0aef3253ab2fd7b8676f')return duoc();
     }
+    check();
     const pdf=await import('./pdf.min.js');
     pdf.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.js',document.baseURI).href;
     const task=pdf.getDocument({data,isEvalSupported:false,enableXfa:false,useSystemFonts:true});
     try{
-        const doc=await task.promise,pages=[];
-        for(let i=1;i<=doc.numPages;i++){
-            progress('Leyendo página '+i+' de '+doc.numPages+'…');
+        const doc=await task.promise,empty=[];
+        const numbers=Array.from({length:doc.numPages},(_,i)=>i+1);
+        if(force)return await recognize(doc,numbers);
+        for(const i of numbers){
+            check();progress('Leyendo página '+i+' de '+doc.numPages+'…');
             const p=await doc.getPage(i),v=p.getViewport({scale:1}),content=await p.getTextContent();
             const items=content.items.filter(a=>a.str?.trim()).map(a=>{
                 const [x,y]=v.convertToViewportPoint(a.transform[4],a.transform[5]);
                 return {t:clean(a.str),x,y,w:a.width,h:a.height};
             });
+            if(items.length<3)empty.push(i);
             pages.push({w:v.width,h:v.height,items});p.cleanup();
         }
-        if(!pages.some(p=>p.items.length))throw Error('El PDF no tiene texto seleccionable. Usa una versión con texto o aplica reconocimiento de texto (OCR) antes de importarlo.');
-        const result=extract(pages);
-        result.canComplete=typeof hashCheck==='string'&&hashCheck==='42a17cab278c10f9ca9a943243d168b3a3c35617083f726a4fb8181837fc89e4'&&result.rows.length===56;
+        if(empty.length)return await recognize(doc,empty);
+        let result;
+        try{result=extract(pages)}catch{return await recognize(doc,numbers)}
+        result.canComplete=hashCheck==='42a17cab278c10f9ca9a943243d168b3a3c35617083f726a4fb8181837fc89e4'&&result.rows.length===56;
         return result;
     }finally{await task.destroy()}
 }

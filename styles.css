@@ -102,12 +102,4 @@ h1{font-size:clamp(45px,12.5vw,64px)}
 #preview td:nth-child(3) input{width:220px}
 #preview td:nth-child(5) input{width:150px}
 
-.vivoBtn{margin-top:15px;color:var(--strong);border-color:var(--soft);box-shadow:0 2px 10px #19124a08}
-.vivoBtn span{margin-left:12px}
-#vivoDialog{width:min(550px,94vw);max-height:90dvh;overflow:auto}
-#vivoDialog p{font-size:14px}
-.portal{display:block;text-align:center;color:var(--strong);font-weight:650;background:var(--soft);padding:12px;border-radius:12px}
-#vivoError{color:#922239}
-#vivoDialog textarea{white-space:pre-wrap}
-#preset{font-size:14px}
-#grid .course .vivoState{color:var(--strong);font-weight:600}
+#pdfReport textarea{width:100%;white-space:pre-wrap;overflow-wrap:anywhere} #pdfStatus{font-variant-numeric:tabular-nums} #reading button{min-height:48px} .priorState{color:var(--strong)}

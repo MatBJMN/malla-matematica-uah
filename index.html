@@ -10,10 +10,10 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=vivo1">
-<script defer src="./import-pdf.js?v=vivo1"></script>
-<script defer src="./vivo.js?v=vivo1"></script>
-<script defer src="./script.js?v=vivo1"></script>
+<link rel="stylesheet" href="./styles.css?v=scan1">
+<script defer src="./ocr.js?v=scan1"></script>
+<script defer src="./import-pdf.js?v=scan1"></script>
+<script defer src="./script.js?v=scan1"></script>
 </head>
 <body>
 <header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="var(--accent)"/><path d="m7 14 11-6 11 6-11 6z" fill="var(--ink)"/><path d="m8 19 10 5.5L28 19M8 24l10 5 10-5" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Mi Malla</div>
@@ -26,8 +26,7 @@
 <h1>Tu carrera,<br><em>a tu ritmo.</em></h1>
 <p class="lead">Crea tu malla curricular, descubre qué ramos puedes tomar y sigue tu avance semestre a semestre.</p>
 <button class="primary" id="create">Crear mi malla <span aria-hidden="true">→</span></button>
-<button class="link" id="open">Importar PDF o archivo</button>
-<div><button id="fromVivo" class="vivoBtn">Importar desde Vivo Duoc <span>↗</span></button></div>
+<button class="link" id="open">Importar PDF, foto o archivo</button>
 <button class="link" id="recover" hidden>Recuperar mi avance anterior</button></div>
 <svg class="art" viewBox="0 0 480 400" aria-hidden="true">
 <defs>
@@ -56,7 +55,7 @@
 <h2 id="buildTitle">Crea tu malla</h2>
 <div class="panel">
 <label>Nombre de la carrera<input id="career" maxlength="100" placeholder="Ej. Ingeniería en Informática" autocomplete="off"></label>
-<div class="tabs"><button id="bulk">Pegar tabla</button><button id="manual">Por ramo</button><button id="file">PDF o archivo</button></div>
+<div class="tabs"><button id="bulk">Pegar tabla</button><button id="manual">Por ramo</button><button id="file">PDF o foto</button></div>
 <aside id="pdfReport" hidden aria-live="polite"></aside>
 <div id="pasteBox">
 <p>Copia estas columnas en orden. Separa varios requisitos con <b>|</b> y deja en blanco los que no tenga. Puedes incluir los encabezados.</p>
@@ -72,32 +71,20 @@
 <label>Prerrequisitos<input id="req" placeholder="MAT101 | MAT102"></label>
 <button class="wide" id="add">+ Añadir ramo</button></form>
 </div>
-<p class="muted">Admite PDF con texto, CSV, TXT, TSV y JSON de Mi Malla. Tus datos se guardan en este dispositivo.</p>
+<p class="muted">Admite PDF, fotos, capturas, CSV, TXT, TSV y JSON de Mi Malla. Tus datos se guardan en este dispositivo.</p>
 <p id="errors" role="alert"></p><div id="preview"></div>
 <button class="primary" id="save">Guardar malla →</button></div>
 </section>
 <section id="board" hidden>
-<div class="inline"><h2 id="name"></h2><div class="inline"><button id="updateVivo">Importar desde Vivo</button><button id="edit">Editar malla</button><button id="share">Compartir</button></div></div>
+<div class="inline"><h2 id="name"></h2><div class="inline"><button id="edit">Editar malla</button><button id="share">Compartir</button></div></div>
 <div id="stats" class="panel"></div>
 <p class="muted">Toca un ramo para marcarlo como aprobado. Desliza hacia los lados para ver más semestres.</p>
 <div id="grid"></div>
 <div class="inline"><button class="link" id="restart">Reiniciar avance</button><button class="link" id="replace">Cambiar de malla</button></div>
 </section>
 </main>
-<input hidden type="file" id="picker" accept=".pdf,application/pdf,.csv,.tsv,.txt,.json">
-<dialog id="vivoDialog">
-<h3>Importar desde Vivo Duoc</h3>
-<p>1. Abre el portal oficial e inicia sesión allí. Mi Malla nunca te pedirá la clave.</p>
-<a class="portal" href="https://experienciavivo.duoc.cl/alumnos/progreso-academico" target="_blank" rel="noopener noreferrer">Abrir Progreso Académico ↗</a>
-<p>2. En <b>Mi progreso académico</b> quita los filtros. Selecciona y copia desde el primer período hasta la versión del plan al final. En PC puedes usar Ctrl+A y Ctrl+C. Si prefieres los créditos sin el avance, copia <b>Malla académica</b>.</p>
-<label>3. Pega el texto del portal<textarea id="vivoText" rows="4" autocomplete="off" spellcheck="false" placeholder="I° PERIODO…"></textarea></label>
-<p>Se procesa aquí. El avance se actualiza al volver a importar. No hay sincronización automática.</p>
-<p id="vivoError" role="alert"></p>
-<button class="primary" id="readVivo">Revisar mi avance →</button>
-<button id="preset">Solo malla de Infraestructura Tecnológica · plan 1446815 v15</button>
-<button class="link" data-close>Cancelar</button>
-</dialog>
-<dialog id="reading"><h3>Leyendo tu PDF</h3><p id="pdfStatus" role="status"></p><p>El archivo se procesa en tu dispositivo.</p></dialog>
+<input hidden type="file" id="picker" accept=".pdf,application/pdf,image/*,.csv,.tsv,.txt,.json,text/csv,text/plain,application/json">
+<dialog id="reading"><h3>Leyendo tu malla</h3><p id="pdfStatus" role="status"></p><p>El archivo se procesa en tu dispositivo. La primera lectura de imágenes requiere conexión para descargar el idioma.</p><button id="cancelRead">Cancelar</button></dialog>
 <dialog id="colors"><h3>Personaliza tu malla</h3><p>Elige un color para los botones, el avance y los ramos aprobados.</p><div id="swatches"></div>
 <label class="inline">Otro color<input type="color" id="custom"></label>
 <button class="primary" data-close>Listo</button></dialog>

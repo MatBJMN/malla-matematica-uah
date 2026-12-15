@@ -1,6 +1,6 @@
 const prefix = 'malla-' + self.registration.scope + '-';
-const cacheName = prefix + 'v4';
-const files = ['./', './index.html', './styles.css?v=vivo1', './vivo.js?v=vivo1', './script.js?v=vivo1', './import-pdf.js?v=vivo1', './pdf.min.js', './pdf.worker.min.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const cacheName = prefix + 'v5';
+const files = ['./', './index.html', './styles.css?v=scan1', './ocr.js?v=scan1', './script.js?v=scan1', './import-pdf.js?v=scan1', './pdf.min.js', './pdf.worker.min.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(url => new Request(url,{cache:'reload'})))));
 });
@@ -16,7 +16,7 @@ self.addEventListener('fetch', event => {
         const cache = await caches.open(cacheName);
         try {
             const response = await fetch(req, { cache: 'no-cache' });
-            if (response.ok && files.some(file => new URL(file, self.registration.scope).href === req.url)) {
+            if (response.ok && [...files,'./ocr-engine.js','./ocr-worker.js','./ocr-core.js'].some(file => new URL(file, self.registration.scope).href === req.url)) {
                 await cache.put(req, response.clone()).catch(() => {});
             }
             return response;
