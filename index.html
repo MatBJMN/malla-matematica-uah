@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#fdf0f5">
+    <meta name="apple-mobile-web-app-title" content="Malla">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <title>Mi Malla Didáctica</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Pedagogía en Matemática</h1>
+            <p class="subtitle">Malla Didáctica - Plan 2026</p>
+        </header>
+
+        <div class="controls">
+            <button id="resetBtn" class="reset-btn">↻ Reiniciar Progreso</button>
+            <div class="progress-info" aria-live="polite">
+                <span id="completedCount">0</span> / <span id="totalCount">0</span> ramos completados
+            </div>
+        </div>
+
+        <p id="aviso" role="status"></p>
+        <div class="malla-container">
+            <div id="mallaGrid" class="malla-grid">
+                <!-- Los ramos se cargarán aquí con JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
