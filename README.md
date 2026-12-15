@@ -31,3 +31,9 @@ Elige **Importar PDF o archivo** y abre una malla con texto seleccionable. Prefi
 Los requisitos que no se pueden vincular no bloquean los ramos automáticamente. La lectura no interpreta todas las flechas, alternativas, porcentajes mínimos o reglas especiales. Las imágenes y escaneos requieren OCR previo, salvo la plantilla de Ingeniería en Infraestructura Tecnológica Duoc UC 2026 identificada por su archivo exacto. Para los dos PDF UAH de Pedagogía en Matemática 2026 se usan créditos SCT. El PDF gráfico original admite incorporar la tabla de requisitos de ese plan.
 
 El navegador procesa el documento localmente con PDF.js 5.6.205 de Mozilla (licencia Apache 2.0 en LICENSE-pdfjs.txt). Para probarlo localmente usa un servidor HTTP o GitHub Pages.
+
+## Vivo Duoc
+
+Pulsa **Importar desde Vivo Duoc** y abre el enlace oficial a Progreso Académico. Inicia sesión solo en Duoc. Copia la vista completa de Mi progreso académico, sin filtros, hasta la versión del plan. Regresa, pega y revisa antes de guardar. También puedes copiar Malla académica para obtener créditos. El portal no comparte automáticamente su sesión. La importación es manual y reemplaza la malla si la confirmas. Descarga antes un respaldo si tienes cambios propios.
+
+Para Ingeniería en Infraestructura Tecnológica 1446815 versión 15 se incluyen los 33 obligatorios y los requisitos resaltados por Vivo. Los optativos dependen de la elección del estudiante. En otros planes revisa créditos y requisitos porque el texto no incluye las relaciones visuales. Usa el portal oficial para decidir la inscripción. Compartir sin avance excluye los estados, pero conserva los nombres de ramos y optativos elegidos.

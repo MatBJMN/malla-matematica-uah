@@ -65,10 +65,15 @@ function consistent(courses,ids){
     for(const r of courses)if(ids.includes(r.id)&&unlocked(r,done))done.push(r.id);
     return done;
 }
+function validMarks(marks,rows){
+    if(!marks||typeof marks!=='object')return {};
+    const ids=new Set(rows.map(r=>r[1]));
+    return Object.fromEntries(Object.entries(marks).filter(([id,value])=>ids.has(id)&&['INSCRITA','REPROBADA','NO INSCRITA'].includes(value)));
+}
 function decode(data){
     if(data?.version!==2||!Array.isArray(data.rows)||!Array.isArray(data.done)||typeof data.title!=='string'||!data.title.trim())throw Error('El archivo no es una malla de Mi Malla.');
     const courses=validate(data.rows);
-    return {title:data.title.trim(),rows:toRows(courses),done:consistent(courses,data.done)};
+    return {title:data.title.trim(),rows:toRows(courses),done:consistent(courses,data.done),marks:validMarks(data.marks,data.rows)};
 }
 function escapeHTML(value){
     return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
@@ -77,7 +82,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={validate,parseTab
 if(typeof document!=='undefined')start();
 function start(){
     const $=id=>document.getElementById(id),h=escapeHTML;
-    let plan=null,draftDone=[],editing=false,previewRows=[],color='#6745d6',old=null;
+    let draftMarks={},plan=null,draftDone=[],editing=false,previewRows=[],color='#6745d6',old=null;
     function warn(msg){$('warning').hidden=!msg;$('warning').textContent=msg}
     function persist(next){
         try{localStorage.setItem(KEY,JSON.stringify({...next,version:2}));plan=next;warn('');return true}
@@ -125,7 +130,7 @@ function start(){
     }
     function build(edit=false){
         $('pdfReport').hidden=true;$('pdfReport').replaceChildren();
-        editing=edit;
+        draftMarks=edit?{...plan.marks}:{};editing=edit;
         $('buildTitle').textContent=edit?'Edita tu malla':'Crea tu malla';
         $('career').value=edit?plan.title:'';
         $('rows').value=edit?tabulate(plan.rows):'';
@@ -146,7 +151,7 @@ function start(){
     };
     $('example').onclick=()=>{
         if(!$('rows').value.trim()||confirm('¿Reemplazar el borrador por tres ramos de ejemplo?')){
-            $('pdfReport').hidden=true;$('rows').value=SAMPLE;draftDone=[];preview();
+            $('pdfReport').hidden=true;$('rows').value=SAMPLE;draftDone=[];draftMarks={};preview();
         }
     };
     $('single').onsubmit=e=>{
@@ -198,7 +203,7 @@ function start(){
             const done=consistent(courses,draftDone);
             if(plan&&!editing&&!confirm('Se reemplazará la malla actual y su avance. ¿Continuar?'))return;
             if(plan&&editing&&plan.done.some(c=>!done.includes(c))&&!confirm('Estos cambios quitarán parte de tu avance. ¿Continuar?'))return;
-            if(persist({title,rows:toRows(courses),done})){render();show('board')}
+            if(persist({title,rows:toRows(courses),done,marks:validMarks(draftMarks,toRows(courses))})){render();show('board')}
         }catch(e){$('errors').textContent=e.message}
     };
     function download(filename,content,type){
@@ -208,6 +213,35 @@ function start(){
         setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     }
     $('template').onclick=()=>download('plantilla-malla.csv','\uFEFF'+HEADER.join(';')+'\r\n'+SAMPLE.replaceAll('\n','\r\n'),'text/csv;charset=utf-8');
+    function openVivo(){
+        $('vivoError').textContent='';
+        $('vivoDialog').showModal();
+    }
+    $('fromVivo').onclick=$('updateVivo').onclick=openVivo;
+    $('vivoDialog').onclose=()=>{$('vivoText').value=''};
+    function reviewVivo(preset){
+        try{
+            const result=VivoDuoc.parse($('vivoText').value,preset);
+            const courses=validate(result.rows);
+            const done=consistent(courses,result.done);
+            if(done.length!==result.done.length){
+                const excluded=courses.filter(c=>result.done.includes(c.id)&&!done.includes(c.id));
+                result.notes.push('Revisa los requisitos de estos ramos antes de marcarlos como aprobados: '+excluded.map(c=>c.name).join(', ')+'.');
+            }
+            $('vivoDialog').close();build();
+            $('career').value=result.title;
+            draftDone=result.done;draftMarks=result.marks;
+            $('rows').value=tabulate(result.rows);preview();
+            const report=$('pdfReport');report.hidden=false;
+            const count=s=>Object.values(draftMarks).filter(x=>x===s).length;
+            report.innerHTML='<strong>Vivo Duoc · '+courses.length+' ramos · '+done.length+' aprobados · '+count('INSCRITA')+' inscritos · '+count('REPROBADA')+' reprobados</strong>'+
+                result.notes.map(n=>'<p>'+h(n)+'</p>').join('')+
+                (plan?'<p>Al guardar se reemplazará la malla anterior, incluidos tus cambios manuales. Puedes volver y descargar un respaldo antes.</p>':'')+
+                '<label><input type="checkbox">Revisé el plan, los estados y los requisitos.</label>';
+        }catch(e){$('vivoError').textContent=e.message}
+    }
+    $('readVivo').onclick=()=>reviewVivo(false);
+    $('preset').onclick=()=>reviewVivo(true);
     function presentPDF(result){
         const report=$('pdfReport');
         report.hidden=false;
@@ -240,7 +274,7 @@ function start(){
                 try{
                     const result=await MallaPDF.read(file,status);
                     if($('builder').hidden)build();
-                    $('single').reset();draftDone=[];mode(true);
+                    $('single').reset();draftDone=[];draftMarks={};mode(true);
                     $('career').value=result.title||$('career').value;
                     presentPDF(result);
                 }catch(error){
@@ -258,14 +292,14 @@ function start(){
             $('single').reset();
             $('pdfReport').hidden=true;
             if(json)$('career').value=json.title;
-            draftDone=json?json.done:[];
+            draftDone=json?json.done:[];draftMarks=json?.marks||{};
             $('rows').value=rows;mode(true);preview();
         }catch{alert('No se pudo abrir el archivo. Usa un CSV en UTF-8 o un JSON exportado desde Mi Malla.')}
     };
     $('share').onclick=()=>$('export').showModal();
     for(const key of ['clean','backup'])$(key).onclick=()=>{
         const backup=key==='backup';
-        download(backup?'mi-avance.json':'malla.json',JSON.stringify({...plan,version:2,done:backup?plan.done:[]},null,2),'application/json');
+        download(backup?'mi-avance.json':'malla.json',JSON.stringify({title:plan.title,rows:plan.rows,version:2,done:backup?plan.done:[],marks:backup?plan.marks:{}},null,2),'application/json');
         $('export').close();
     };
     function render(){
@@ -288,6 +322,8 @@ function start(){
                 b.className='course'+(ok?' done':'');b.disabled=!unlocked(r,done);
                 b.setAttribute('aria-pressed',ok);
                 b.innerHTML='<small>'+h(r.id)+' · '+(r.credits===null?'Créditos pendientes':r.credits+' créditos')+'</small><span>'+h(r.name)+'</span><b>'+(ok?'✓ Aprobado':b.disabled?'Bloqueado':'Disponible')+'</b>';
+                const status=plan.marks?.[r.id];
+                if(!ok&&status)b.innerHTML+='<small class="vivoState">Vivo · '+h(status)+'</small>';
                 if(r.req.length){
                     const needs=r.req.filter(id=>!done.includes(id));
                     b.innerHTML+='<small>'+(needs.length?'Falta: ':'Requiere: ')+h((needs.length?needs:r.req).map(id=>lookup.get(id)).join(', '))+'</small>';
@@ -307,7 +343,7 @@ function start(){
         grid.scrollLeft=scroll;
     }
     $('restart').onclick=()=>{
-        if(confirm('¿Quitar todos los ramos aprobados y conservar tu malla?')&&persist({...plan,done:[]}))render();
+        if(confirm('¿Quitar todos los ramos aprobados y conservar tu malla?')&&persist({...plan,done:[],marks:{}}))render();
     };
     paint(color,false);
     try{

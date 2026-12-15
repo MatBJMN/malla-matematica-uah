@@ -55,3 +55,24 @@ test('PDF con referencias desconocidas y créditos ausentes',()=>{
     assert.equal(validate(pdf.duoc().rows).length,36);
     assert.throws(()=>pdf.extract([{w:500,h:500,items:[]}]));
 });
+
+const vivo=require(require('node:path').resolve(base+'vivo.js'));
+test('Vivo Duoc: plantilla, requisitos y créditos',()=>{
+    const r=validate(vivo.template().rows);
+    assert.equal(r.length,33);
+    assert.equal(r.reduce((a,b)=>a+b.credits,0),324);
+    assert.equal(r.filter(c=>c.req.length).length,17);
+    assert.equal(r.find(c=>c.id==='PPY4685').req.length,31);
+});
+test('Vivo: importar estados sin guardar datos de perfil',()=>{
+    const a=vivo.parse(['Usuario personal','I° PERIODO','APROBADA','FUNDAMENTOS CLOUD I','Asignatura requisito de:','REPROBADA','NIVELACIÓN MATEMÁTICA','II° PERIODO','INSCRITA','FUNDAMENTOS CLOUD II','INSCRITA POR SEGUNDA VEZ','Código plan de estudio: 1446815','Versión del plan de estudio: 15'].join('\n'));
+    assert.deepEqual(a.done,['INY1102']);
+    assert.equal(a.marks.INY1103,'INSCRITA');
+    assert.equal(a.marks.MAT1111,'REPROBADA');
+    assert.ok(!JSON.stringify(a).includes('Usuario personal'));
+});
+test('Vivo: no aplicar requisitos de otro plan ni inventar créditos',()=>{
+    const a=vivo.parse('I° PERIODO\nÁlgebra\n7 créditos\nII° PERIODO\nCálculo\n8 créditos\nRevisar requisito\nCódigo plan de estudio: 1446815\nVersión del plan de estudio: 16');
+    assert.equal(a.rows.length,2);assert.equal(a.rows[0][3],7);assert.equal(a.rows[1][4],'');
+    assert.throws(()=>vivo.parse('Sin detalle de asignaturas'));
+});
