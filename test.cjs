@@ -24,7 +24,7 @@ test('texto importado no se interpreta como HTML',()=>assert.equal(escapeHTML('<
 test('recursos para instalación',()=>{
     const fs=require('node:fs'),vm=require('node:vm');
     const files=vm.runInNewContext(fs.readFileSync(base+'sw.js','utf8')+'\nfiles',{self:{registration:{scope:'test'},addEventListener(){}}});
-    for(const file of files)assert.ok(fs.existsSync(base+file));
+    for(const file of files)assert.ok(fs.existsSync(base+file.split("?")[0]));
     assert.equal(require(require('node:path').resolve(base+'manifest.json')).start_url,'./');
 });
 
