@@ -1,10 +1,10 @@
 {
-  "name": "Malla Didáctica",
-  "short_name": "Malla",
+  "name": "Mi Malla · Plan de estudios",
+  "short_name": "Mi Malla",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#fdf0f5",
-  "theme_color": "#fdf0f5",
+  "background_color": "#f8f8fc",
+  "theme_color": "#f8f8fc",
   "icons": [
     {
       "src": "icon-192.png",

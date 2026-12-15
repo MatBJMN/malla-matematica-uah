@@ -1,39 +1,90 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#fdf0f5">
-    <meta name="apple-mobile-web-app-title" content="Malla">
-    <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json">
-    <link rel="icon" href="icon-192.png">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>Mi Malla Didáctica</title>
-    <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f8fc">
+<meta name="apple-mobile-web-app-title" content="Mi Malla">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Mi Malla · Plan de estudios</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./styles.css">
+<script defer src="./script.js"></script>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>🎓 Pedagogía en Matemática</h1>
-            <p class="subtitle">Malla Didáctica - Plan 2026</p>
-        </header>
-
-        <div class="controls">
-            <button id="resetBtn" class="reset-btn">↻ Reiniciar Progreso</button>
-            <div class="progress-info" aria-live="polite">
-                <span id="completedCount">0</span> / <span id="totalCount">0</span> ramos completados
-            </div>
-        </div>
-
-        <p id="aviso" role="status"></p>
-        <div class="malla-container">
-            <div id="mallaGrid" class="malla-grid">
-                <!-- Los ramos se cargarán aquí con JavaScript -->
-            </div>
-        </div>
-    </div>
-
-    <script src="script.js"></script>
-</body>
-</html>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="var(--accent)"/><path d="m7 14 11-6 11 6-11 6z" fill="var(--ink)"/><path d="m8 19 10 5.5L28 19M8 24l10 5 10-5" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Mi Malla</div>
+<button id="theme"><span class="dot"></span>Colores</button></header>
+<p id="warning" role="alert" hidden></p>
+<main>
+<section id="welcome">
+<div class="hero">
+<div class="intro"><p class="eyebrow">TE DAMOS LA BIENVENIDA</p>
+<h1>Tu carrera,<br><em>a tu ritmo.</em></h1>
+<p class="lead">Crea tu malla curricular, descubre qué ramos puedes tomar y sigue tu avance semestre a semestre.</p>
+<button class="primary" id="create">Crear mi malla <span aria-hidden="true">→</span></button>
+<button class="link" id="open">Importar archivo</button>
+<button class="link" id="recover" hidden>Recuperar mi avance anterior</button></div>
+<svg class="art" viewBox="0 0 480 400" aria-hidden="true">
+<defs>
+<pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1.4" fill="var(--accent)" opacity=".25"/></pattern>
+<g id="card"><rect width="278" height="170" rx="23" fill="white" stroke="#dfdfee"/>
+<rect x="26" y="28" width="56" height="12" rx="6" fill="var(--accent)"/>
+<rect x="26" y="62" width="181" height="13" rx="6" fill="#282942"/>
+<rect x="26" y="89" width="127" height="9" rx="4" fill="#c4c4d6"/>
+<rect x="26" y="130" width="224" height="10" rx="5" fill="#eeeef8"/>
+<rect x="26" y="130" width="157" height="10" rx="5" fill="var(--accent)"/></g>
+<path id="star" d="M0-22Q2-2 20 0Q2 2 0 22Q-2 2-20 0Q-2-2 0-22"/>
+</defs>
+<circle cx="245" cy="198" r="177" fill="var(--soft)"/><circle cx="245" cy="198" r="177" fill="url(#dots)"/>
+<ellipse cx="240" cy="208" rx="223" ry="119" transform="rotate(-24 240 208)" stroke="var(--accent)" opacity=".44" stroke-dasharray="6 7" fill="none"/>
+<g transform="translate(126 139) rotate(11 139 85)"><rect width="278" height="170" rx="23" fill="var(--accent)"/></g>
+<g transform="translate(106 120) rotate(2 139 85)"><rect width="278" height="170" rx="23" fill="var(--soft)" stroke="var(--accent)"/></g>
+<use href="#card" transform="translate(91 96) rotate(-9 139 85)"/>
+<g transform="translate(348 97)"><circle r="42" fill="#24253e"/><path d="m-16 0 11 11 22-23" stroke="#acffdb" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(102 277) rotate(-12)"><rect x="-45" y="-35" width="90" height="70" rx="19" fill="#ffda80"/><path d="M-19 0v12q20 13 38 0V0M-30-5 0-19 30-5 0 8zM28-4v15" stroke="#29253c" stroke-width="4" fill="#ffda80" stroke-linejoin="round"/></g>
+<use href="#star" x="71" y="110" fill="var(--accent)"/><use href="#star" x="418" y="256" fill="#f5b739"/><use href="#star" x="248" y="342" fill="var(--accent)"/>
+</svg></div>
+<div class="hint"><b>¿Ya tienes una planilla?</b> Copia todas las filas desde Excel o Google Sheets y pégalas de una sola vez.</div>
+</section>
+<section id="builder" hidden>
+<button class="link" id="back">← Volver</button>
+<h2 id="buildTitle">Crea tu malla</h2>
+<div class="panel">
+<label>Nombre de la carrera<input id="career" maxlength="100" placeholder="Ej. Ingeniería en Informática" autocomplete="off"></label>
+<div class="tabs"><button id="bulk">Pegar tabla</button><button id="manual">Por ramo</button><button id="file">Abrir archivo</button></div>
+<div id="pasteBox">
+<p>Copia estas columnas en orden. Separa varios requisitos con <b>|</b> y deja en blanco los que no tenga. Puedes incluir los encabezados.</p>
+<label>Semestre · Código · Ramo · Créditos · Prerrequisitos
+<textarea id="rows" rows="7" spellcheck="false" placeholder="1;MAT101;Álgebra;5;&#10;1;MAT102;Geometría;4;&#10;2;MAT201;Cálculo;6;MAT101|MAT102"></textarea></label>
+<div class="inline"><button class="link" id="example">Ver ejemplo</button><button class="link" id="template">Descargar plantilla CSV ↓</button></div>
+</div>
+<div id="manualBox" hidden>
+<form id="single"><label>Semestre<input id="sem" type="number" min="1" value="1" required></label>
+<label>Código<input id="code" placeholder="MAT101" required></label>
+<label class="wide">Ramo<input id="course" placeholder="Álgebra" required></label>
+<label>Créditos<input id="credits" type="number" min="0" step="any" required></label>
+<label>Prerrequisitos<input id="req" placeholder="MAT101 | MAT102"></label>
+<button class="wide" id="add">+ Añadir ramo</button></form>
+</div>
+<p class="muted">Admite archivos CSV, TXT, TSV y JSON de Mi Malla. Tus datos se guardan en este dispositivo.</p>
+<p id="errors" role="alert"></p><div id="preview"></div>
+<button class="primary" id="save">Guardar malla →</button></div>
+</section>
+<section id="board" hidden>
+<div class="inline"><h2 id="name"></h2><div class="inline"><button id="edit">Editar malla</button><button id="share">Compartir</button></div></div>
+<div id="stats" class="panel"></div>
+<p class="muted">Toca un ramo para marcarlo como aprobado. Desliza hacia los lados para ver más semestres.</p>
+<div id="grid"></div>
+<div class="inline"><button class="link" id="restart">Reiniciar avance</button><button class="link" id="replace">Cambiar de malla</button></div>
+</section>
+</main>
+<input hidden type="file" id="picker" accept=".csv,.tsv,.txt,.json">
+<dialog id="colors"><h3>Personaliza tu malla</h3><p>Elige un color para los botones, el avance y los ramos aprobados.</p><div id="swatches"></div>
+<label class="inline">Otro color<input type="color" id="custom"></label>
+<button class="primary" data-close>Listo</button></dialog>
+<dialog id="export"><h3>Compartir o respaldar</h3><p>Para que tus compañeros usen la misma malla, envíales el archivo sin avance. Solo tendrán que elegir «Importar archivo».</p>
+<button id="clean">Descargar malla sin avance</button><button id="backup">Descargar respaldo con avance</button><button class="link" data-close>Cerrar</button></dialog>
+<noscript>Activa JavaScript para usar Mi Malla.</noscript>
+</body></html>
