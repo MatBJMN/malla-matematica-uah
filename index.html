@@ -10,10 +10,10 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=scan1">
-<script defer src="./ocr.js?v=scan1"></script>
-<script defer src="./import-pdf.js?v=scan1"></script>
-<script defer src="./script.js?v=scan1"></script>
+<link rel="stylesheet" href="./styles.css?v=planes1">
+<script defer src="./ocr.js?v=planes1"></script>
+<script defer src="./import-pdf.js?v=planes1"></script>
+<script defer src="./script.js?v=planes1"></script>
 </head>
 <body>
 <header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="var(--accent)"/><path d="m7 14 11-6 11 6-11 6z" fill="var(--ink)"/><path d="m8 19 10 5.5L28 19M8 24l10 5 10-5" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Mi Malla</div>
@@ -26,6 +26,7 @@
 <h1>Tu carrera,<br><em>a tu ritmo.</em></h1>
 <p class="lead">Crea tu malla curricular, descubre qué ramos puedes tomar y sigue tu avance semestre a semestre.</p>
 <button class="primary" id="create">Crear mi malla <span aria-hidden="true">→</span></button>
+<button id="duocWelcome">Buscar mi malla Duoc UC</button>
 <button class="link" id="open">Importar PDF, foto o archivo</button>
 <button class="link" id="recover" hidden>Recuperar mi avance anterior</button></div>
 <svg class="art" viewBox="0 0 480 400" aria-hidden="true">
@@ -53,6 +54,7 @@
 <section id="builder" hidden>
 <button class="link" id="back">← Volver</button>
 <h2 id="buildTitle">Crea tu malla</h2>
+<button class="link" id="duocBuilder">Buscar en el catálogo Duoc UC</button>
 <div class="panel">
 <label>Nombre de la carrera<input id="career" maxlength="100" placeholder="Ej. Ingeniería en Informática" autocomplete="off"></label>
 <div class="tabs"><button id="bulk">Pegar tabla</button><button id="manual">Por ramo</button><button id="file">PDF o foto</button></div>
@@ -90,5 +92,12 @@
 <button class="primary" data-close>Listo</button></dialog>
 <dialog id="export"><h3>Compartir o respaldar</h3><p>Para que tus compañeros usen la misma malla, envíales el archivo sin avance. Solo tendrán que elegir «Importar archivo».</p>
 <button id="clean">Descargar malla sin avance</button><button id="backup">Descargar respaldo con avance</button><button class="link" data-close>Cerrar</button></dialog>
+<dialog id="duocDialog" aria-labelledby="duocTitle">
+<button class="link" id="duocClose">Cerrar</button><h2 id="duocTitle">Mallas Duoc UC</h2>
+<label>Carrera o número de currículum<input id="duocSearch" type="search" placeholder="Ej. Infraestructura o 1446815"></label>
+<label>Año de la versión del plan<select id="duocYear"><option value="">Todos</option><option>2024</option><option>2025</option><option>2026</option></select></label>
+<p id="duocCount" role="status"></p><div id="duocResults"></div>
+<a href="https://malla.duoc.cl/malla/" target="_blank" rel="noopener">Ver índice oficial de Duoc UC</a>
+</dialog>
 <noscript>Activa JavaScript para usar Mi Malla.</noscript>
 </body></html>

@@ -138,6 +138,54 @@ function start(){
         $('single').reset();mode(true);preview();show('builder');
     }
     $('create').onclick=()=>build();
+    let catalog;
+    const normalizeSearch=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    function searchCatalog(){
+        const terms=normalizeSearch($('duocSearch').value.trim()).split(/\s+/);
+        const year=$('duocYear').value;
+        const matches=catalog.filter(p=>{
+            const label=normalizeSearch([p.name,p.code,p.school,p.mode].join(' '));
+            return (!year||p.year===Number(year))&&terms.every(term=>label.includes(term));
+        });
+        $('duocCount').textContent=matches.length+' planes encontrados';
+        $('duocResults').replaceChildren(...matches.map(p=>{
+            const item=document.createElement('article');
+            const title=document.createElement('strong');title.textContent=p.name;
+            const meta=document.createElement('p');meta.textContent=[p.code,p.year,p.mode].filter(Boolean).join(' · ');
+            const source=document.createElement('a');source.href=p.pdf||p.source;source.target='_blank';source.rel='noopener';
+            source.textContent=p.pdf?'Ver PDF oficial':'Ver resolución de Duoc UC';
+            item.append(title,meta,source);
+            if(p.rows){
+                const b=document.createElement('button');b.textContent='Cargar '+p.rows.length+' ramos';
+                b.onclick=()=>{
+                    if(!$('builder').hidden&&$('rows').value.trim()&&!confirm('¿Reemplazar el borrador con esta malla?'))return;
+                    $('duocDialog').close();build();
+                    $('career').value=p.name+' · '+p.code;
+                    const known=p.code==='1446815';
+                    presentPDF({rows:p.rows,links:p.rows.reduce((n,r)=>n+(r[4]?r[4].split('|').length:0),0),issues:[],
+                        notes:[known?'Plan 1446815. Incluye los 33 ramos obligatorios. Los 32 créditos optativos se agregan por separado.':'Borrador parcial del plan '+p.code+'. Comprueba los ramos con el PDF oficial. Los créditos y prerrequisitos están pendientes. Los códigos RAM son identificadores locales.']});
+                };
+                item.append(b);
+            }else{
+                const note=document.createElement('p');note.textContent='Ramos pendientes de incorporar.';item.append(note);
+            }
+            return item;
+        }));
+    }
+    $('duocWelcome').onclick=$('duocBuilder').onclick=async()=>{
+        $('duocDialog').showModal();$('duocSearch').focus();
+        try{
+            if(!catalog){
+                $('duocCount').textContent='Cargando catálogo…';
+                const response=await fetch('./catalogo-duoc.json?v=planes1');
+                if(!response.ok)throw Error();
+                catalog=await response.json();
+            }
+            searchCatalog();
+        }catch{$('duocCount').textContent='No se pudo cargar el catálogo. Cierra y vuelve a intentar con conexión.'}
+    };
+    $('duocYear').onchange=$('duocSearch').oninput=()=>{if(catalog)searchCatalog()};
+    $('duocClose').onclick=()=>$('duocDialog').close();
     $('edit').onclick=()=>build(true);
     $('replace').onclick=()=>build();
     $('back').onclick=()=>show(plan?'board':'welcome');

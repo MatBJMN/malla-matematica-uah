@@ -64,6 +64,14 @@ td button{font-size:13px!important}
 .course:disabled b{color:var(--muted)}
 dialog{width:min(420px,92vw);color:inherit}
 dialog::backdrop{background:#19183566}
+#duocDialog{width:min(520px,94vw);max-height:88vh;overflow:auto}
+#duocClose{width:auto;float:right}
+#duocDialog h2{margin-top:0}
+#duocDialog select{font:inherit;padding:.6em;border:1px solid var(--line);border-radius:8px;background:white}
+#duocResults{max-height:45vh;overflow:auto;margin-bottom:1rem}
+#duocResults article{padding:1rem .25rem;border-top:1px solid var(--line)}
+#duocResults p{margin:.4rem 0}
+#duocResults button{display:block;margin-top:.7rem}
 dialog h3{font-size:23px;letter-spacing:-.04em}
 dialog>button{width:100%;margin-top:12px}
 #swatches{gap:8px;justify-content:flex-start;margin:18px 0}

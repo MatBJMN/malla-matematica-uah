@@ -1,6 +1,6 @@
 const prefix = 'malla-' + self.registration.scope + '-';
-const cacheName = prefix + 'v5';
-const files = ['./', './index.html', './styles.css?v=scan1', './ocr.js?v=scan1', './script.js?v=scan1', './import-pdf.js?v=scan1', './pdf.min.js', './pdf.worker.min.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const cacheName = prefix + 'v6';
+const files = ['./', './index.html', './styles.css?v=planes1', './ocr.js?v=planes1', './script.js?v=planes1', './import-pdf.js?v=planes1', './catalogo-duoc.json?v=planes1', './pdf.min.js', './pdf.worker.min.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(url => new Request(url,{cache:'reload'})))));
 });
